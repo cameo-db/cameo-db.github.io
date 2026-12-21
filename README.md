@@ -66,3 +66,11 @@ Make a new release whenever you want a citable snapshot, for example after a bat
 ## Licenses
 
 The code and the site are under the MIT license. Each study file carries its own open license, under `experiment.license`.
+
+## Test the site
+
+    python3 tools/build_site.py _site
+    (cd _site && python3 -m http.server 8770 &)
+    node tests/site_check.js
+
+It opens every benchmark and study page in a browser and compares the page's checker with `kit/cameo.py` on every study file. It needs Node with Playwright.

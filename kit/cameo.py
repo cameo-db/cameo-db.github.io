@@ -467,7 +467,8 @@ def check_text(text):
     if dup:
         add("duplicate-id", n=len(dup), ids=", ".join(dup[:5]))
     mids, tids = {m.get("id") for m in models}, {t.get("id") for t in trials}
-    n = sum(1 for t in trials if t.get("model") not in mids)
+    # a run that never ran may name no model: the proposal was recorded but nothing was built
+    n = sum(1 for t in trials if t.get("model") not in mids and not (not known(t.get("model")) and (t.get("result") or {}).get("status") == "not_run"))
     if n:
         add("dangling-model", n=n)
     n = sum(1 for t in trials if known(t.get("parent_trial")) and t["parent_trial"] not in tids)
@@ -478,7 +479,7 @@ def check_text(text):
     if n:
         add("dangling-recipe", n=n)
     res = lambda t: t.get("result") if isinstance(t.get("result"), dict) else {}
-    scored = [t for t in trials if (isinstance(res(t).get("score"), (int, float)) and not isinstance(res(t).get("score"), bool)) or (kind_of(t) == "reported" and has_metric(t))]
+    scored = [t for t in trials if (isinstance(res(t).get("score"), (int, float)) and not isinstance(res(t).get("score"), bool)) or (kind_of(t) in ("reported", "evaluate") and has_metric(t))]   # weights that were only scored have metrics, not an objective score
     if not scored:
         add("no-scored")
     n = sum(1 for t in trials if res(t).get("status") == "done" and t not in scored)
@@ -596,13 +597,14 @@ def check_text(text):
         "experiment": {"ok": known(get(S, "contributor.name")) and known(get(S, "dataset.name")) and has_link and has_split and has_env,
                        "dataset_link": has_link, "data_split_shared": has_split, "software_versions": has_env},
         "model": {"ok": bool(need_code) and n_code == len(need_code), "models": len(need_code), "with_code": n_code},
-        "training": {"ok": bool(own) and not (n_seed or n_base or n_evalw) and all(r["level"] != "partial" for r in rr.values() if r["runs"]), "runs_missing_seed": n_seed,
+        "training": {"ok": bool(own) and not n_evalw and all(r["level"] != "partial" for r in rr.values() if r["runs"]), "runs_missing_seed": n_seed,
                      "finetuned_without_base_link": n_base, "evaluated_without_weights_link": n_evalw, "recipes": {k: r["level"] for k, r in rr.items() if r["runs"]}},
-        "performance": {"ok": bool(own) and not (n_par or n_time or n_met or n_speed) and (hw_train or not trained) and hw_speed, "finished_runs": len(done_t), "reported_results": len(done_t) - len(own), "missing_parameters": n_par,
+        "performance": {"ok": bool(own) and not n_met,   # the results the study has; size, time and speed are worth adding but do not hold a star back
+                         "finished_runs": len(done_t), "reported_results": len(done_t) - len(own), "missing_parameters": n_par,
                         "missing_training_time": n_time, "missing_metrics": n_met, "models_missing_speed": n_speed, "training_hardware": hw_train, "speed_hardware": hw_speed}}
     # the star: worked out from the file, never declared by it
     su = rep["sufficient"]
-    core = bool(own) and not (n_seed or n_base or n_evalw) and not any(m["id"].startswith("setting:") for r in rr.values() if r["runs"] for m in r["missing"])
+    core = bool(own) and not n_evalw and not any(m["id"].startswith("setting:") for r in rr.values() if r["runs"] for m in r["missing"])
     if rep_only:
         level, nxt = "none", ["runs made in this study"]
     elif not (has_link and su["model"]["ok"]):
@@ -612,7 +614,7 @@ def check_text(text):
     elif core:
         level, nxt = "silver", [k for k in ("experiment", "training", "performance") if not su[k]["ok"]]
     else:
-        level, nxt = "bronze", ["every run's training settings and seed, or a link to the weights it scored"]
+        level, nxt = "bronze", ["every run's training settings, or a link to the weights it scored"]
     rep["star"] = {"level": level, "label": RULES["stars"][level]["label"], "next": nxt}
     rep["reproduce"] = {"models": {"total": len(need_code), "with_source": n_code,
                                    "with_layers": sum(1 for m in models if known(m.get("layers")))}, "recipes": rr}
@@ -665,7 +667,7 @@ def cmd_fix(a):
             continue
         div = list(r.get("diverged") or [])
         for split in ("valid", "test"):
-            for k, v in list((r.get(split) or {}).items()):
+            for k, v in list((r.get(split) if isinstance(r.get(split), dict) else {}).items()):
                 if v == MARK:
                     r[split][k] = None; n += 1
                     if split + "." + k not in div:

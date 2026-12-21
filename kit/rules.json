@@ -417,7 +417,7 @@
   },
   "silver": {
    "label": "Silver",
-   "means": "Model code, a link to the dataset, and for every run its training settings and seed, or a link to the weights it scored."
+   "means": "Model code, a link to the dataset, and for every run its training settings, or a link to the weights it scored."
   },
   "bronze": {
    "label": "Bronze",

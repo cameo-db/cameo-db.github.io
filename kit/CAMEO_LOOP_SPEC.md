@@ -19,12 +19,14 @@ Record every model the loop trains, not only the best one. People download entri
 
 A partial file is still accepted. CAMEO gives each entry a star, worked out from the file itself:
 
-- **Gold**: all four parts are complete.
-- **Silver**: model code, a link to the dataset, and for every run its training settings and seed, or a link to the weights it scored.
+- **Gold**: all four parts are complete: the experiment's details with the data split and software versions, code for every model, the training script and settings for every run, and results for every finished run.
+- **Silver**: model code, a link to the dataset, and for every run its training settings, or a link to the weights it scored.
 - **Bronze**: model code, results and a link to the dataset.
 - **No star**: no link to the dataset, no model code, or only results reported elsewhere.
 
 Write what you have, and never fill a gap with a guess.
+
+A few things are needed, and a file without them is refused: `experiment.title`, `experiment.license`, `experiment.depositor.name`, `experiment.data.name`, at least one run with a `score`, and a source for every reported result.
 
 ## Record as you go
 
@@ -43,11 +45,13 @@ These cannot be recovered afterwards. Capture them when each run happens.
 |---|---|
 | `id`, `title`, `summary` | a short slug, a title, one or two sentences |
 | `tags` | optional keywords: the field, the kind of data, the kind of study |
+| `campaign` | optional: a name shared by studies that belong together, such as a search and the distillation searches that followed it. The site lists them as one group |
+| `model_kind` | leave out for neural networks. `rule`, `equation` or `regression` when the models are formulas with few or no fitted parameters; the site then shows their code and offers no layer list |
 | `license`, `created` | `MIT` unless the depositor chose another; the date |
 | `code_url`, `publication`, `weights_url` | optional links, each an https address or a DOI: the code, the paper, the trained weights |
 | `depositor` | `name`, `orcid`, `lab`, `institution`, `contact` |
 | `run_by` | who or what ran it: `kind`, `tool`, `model` |
-| `objective` | `goal`, and `optimize`: `{metric, split, direction}` |
+| `objective` | `goal`, and `optimize`: `{metric, split, direction}`. `metric` is the name of a key in each run's `performance.valid` or `performance.test`, whichever `split` says |
 | `data` | `name`, `accession`, `input`, `output`, `examples` (train, valid, test counts), `preprocessing`, `splits` |
 | `data.accession` | the dataset's DOI. If it has none, its accession or an https link. No star without it |
 | `data.benchmark` | optional: the id of the CAMEO benchmark this dataset belongs to |
@@ -55,7 +59,7 @@ These cannot be recovered afterwards. Capture them when each run happens.
 | `datasets` | optional further datasets by id, with the same fields as `data`: for example other benchmarks the models are scored on. `data` itself has the id `main` |
 | `data.splits` | `how` the split was made, plus the `code` that builds it or the split `files` (name → `{url, sha256}`) |
 | `evaluation` | `primary_metric`, `direction`, `selection_split`, `test_policy`, `noise_floor`, and `metrics`: name → how it is computed, or `{definition, direction}` when it is not obvious whether higher is better |
-| `environment` | `python`, `framework`, `packages` (name → version), `training_hardware`, `inference_hardware` |
+| `environment` | `python`, `framework`, `packages` (name → version), `training_hardware`, `inference_hardware`. If the model code imports a package outside the framework, list it here with its version and, in `code_url` or `base_model.link`, where to get it. Do not paste the package into `code` |
 | `search` | `method`, `budget`, and `lineages`: lines of work by id, each with `name`, `family`, `parents` |
 | `conclusions` | `best_run`, `findings`, `open_questions` |
 
@@ -70,7 +74,7 @@ Say exactly how the data was prepared. Two studies on one dataset can only be co
 | `inputs`, `outputs` | name → `{kind, shape}` |
 | `code` | the whole model file as text. It defines `build_model()`, which returns the network. If the model does not take one float tensor, it also defines `example_inputs(batch)`, which returns what to call the model with |
 | `constants` | values the code reads but does not set, because the training script set them: `{"IN_LEN": 2114}`. Leave it out when the code stands alone |
-| `inference_speed` | `{"examples_per_s": n}`. See Performance |
+| `inference_speed` | optional: `{"examples_per_s": n}`, when speed matters to the study. See Performance |
 | `layers`, `flow` | optional. `layers` is the layer list. `flow` is which layer feeds which, so that skip connections and branches can be drawn. `python3 cameo.py add-layers study.json` writes both from `code`. If the code needs a value from the training script, give it with `--define IN_LEN=2114`; it is stored under `constants` |
 | `base_model` | for a model built on published weights: `{name, link, revision}`, where `link` is an https address or a DOI |
 | `adaptation` | how the base model was adapted, such as `LoRA, rank 8`, `full fine-tune` or `none` |
@@ -115,7 +119,7 @@ Take these values from the objects the script built (optimizer, scheduler, loade
 |---|---|
 | `status` | `done`, `failed`, `invalid`, `stopped_early` or `not_run` |
 | `score` | the number the experiment optimised |
-| `valid`, `test` | metric name → value |
+| `valid`, `test` | metric name → value. Name each metric for what it is (`profile_pearson`, not `score`). A combined score gets its own name, defined under `evaluation.metrics`. Record `test` whenever the loop has it, even if no model was chosen on it. Do not run the test set only to fill this in |
 | `diverged` | metrics that were infinite or not a number, such as `["test.mse"]`. Their value is `null` |
 | `parameters` | trainable parameter count |
 | `training_minutes` | wall-clock minutes from the start of training to its end, validation passes included |
@@ -182,6 +186,8 @@ A baseline from a paper can sit beside your own runs. CAMEO marks it Reported, l
 ## Rules
 
 - Never invent a value. Write `"not_reported"` for what the loop does not know.
+- Leave no template text. A name or value that starts with `TODO` is flagged.
+- A run that was proposed but never ran has status `not_run` and may leave `model` as `"not_reported"`.
 - Numbers are numbers. `Infinity` and `NaN` are not allowed: write `null` and list the metric in `diverged`.
 - Keep ids stable. Never renumber.
 - `format_version` is `"0.4"`.
@@ -237,12 +243,12 @@ Before you hand the file over, confirm each of these.
 - It is valid JSON with the four parts.
 - `data.accession` has the dataset's DOI, accession or link.
 - Every model has its `code`.
-- Every run names a model that exists. A run that trained also names a recipe and has a `seed`. A run that only scored weights links to them. A reported result links to its source.
+- Every run names a model that exists. A run that trained also names a recipe. A run that only scored weights links to them. A reported result links to its source.
 - Every recipe has its `script`, and the fields above are filled.
-- Every finished run of your own has `score`, metrics, `parameters` and `training_minutes`.
-- Every model with a finished run has `inference_speed`.
+- Every finished run of your own has `score` and its metrics.
+- Seeds, parameter counts, training time and inference speed are worth recording when the study has them. No star depends on them.
 - The run the search started from has `history.move` set to `"baseline"`. Results that papers report on the same data are in as `reported` runs.
-- `environment` has versions, and the device for training and for inference. `data.splits` has code or files, and `data.preprocessing` says what was done.
+- `environment` has versions. `data.splits` has code or files, and `data.preprocessing` says what was done.
 
 The CAMEO kit checks all of this. It is two files, `cameo.py` and `rules.json`, kept in one folder. Both are at https://cameo-db.github.io/kit/.
 

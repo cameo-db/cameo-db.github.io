@@ -186,8 +186,8 @@ for path in paths:
         print("note: %s is on no benchmark in benchmarks.json yet" % os.path.basename(path))
     con = I.get("contributor") if isinstance(I.get("contributor"), dict) else {}; slug = slug_of(con.get("name"), con.get("orcid"))
     bases = sorted({str(m["base_model"]["name"]) for m in I["models"] if isinstance(m.get("base_model"), dict) and C.known(m["base_model"].get("name"))})
-    entry = {"id": sid, "title": I["study"].get("title"), "summary": kn(I["study"].get("question")), "depositor": kn(con.get("name")), "depositor_slug": slug, "lab": kn(con.get("lab")),
-             "created": I["study"].get("created"), "license": I["study"].get("license"), "benchmark": benches[0]["id"] if benches else None, "benchmark_title": benches[0]["title"] if benches else None,
+    entry = {"id": sid, "title": I["study"].get("title"), "summary": kn(I["study"].get("question")), "campaign": kn(I["study"].get("campaign")), "model_kind": kn(I["study"].get("model_kind")), "depositor": kn(con.get("name")), "depositor_slug": slug, "lab": kn(con.get("lab")),
+             "created": kn(I["study"].get("created")), "license": I["study"].get("license"), "benchmark": benches[0]["id"] if benches else None, "benchmark_title": benches[0]["title"] if benches else None,
              "benchmarks": [b["id"] for b in benches], "runs": sum(1 for t in I["trials"] if C.kind_of(t) != "reported"), "models": len(I["models"]), "star": rep["star"]["level"], "made_up": made_up, "tags": tags_of(I, benches),
              "families": sorted({str(m.get("family")).replace("_", " ") for m in I["models"] if C.known(m.get("family"))}), "bases": bases,
              "kinds": sorted({C.kind_of(t) for t in I["trials"]}), "reported": len(reported), "best": best_here, "tool": kn(C.D_(con.get("run_by")).get("tool"))}

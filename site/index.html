@@ -741,6 +741,11 @@ kbd{font-family:var(--font-mono);font-size:11px;color:var(--muted);border:1px so
 #dbctl .dl{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 #dbctl .dl .btn{padding:8px 13px;border-radius:10px}
 .viewnote{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:80ch}
+.camp{border-top:1px solid var(--line)} .camp:last-child{border-bottom:1px solid var(--line)}
+.camp>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:14px;padding:16px 4px} .camp>summary::-webkit-details-marker{display:none}
+.camp>summary::before{content:"+";color:var(--accent);font-family:var(--font-mono);width:12px} .camp[open]>summary::before{content:"−"}
+.camp-t{font-family:var(--font-display);font-size:21px;color:var(--ink)} .camp-n{color:var(--muted);font-size:13.5px}
+.camp>summary:hover .camp-t{text-decoration:underline} .camp>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .benchnote{margin:10px 0 0;font-size:13.5px;color:var(--ink-2);border-left:2px solid var(--accent);padding:1px 0 1px 10px;max-width:80ch}
 .people{color:var(--ink-2);font-size:14px;margin:0 0 12px}
 .srow{grid-template-columns:34px minmax(0,1fr) auto;gap:8px 14px}
@@ -1343,7 +1348,7 @@ function studyList(St, pick){
       h("div",{class:"srow-m"},
         x.depositor ? h("span",null, h("a",{href:"#/d/" + encodeURIComponent(x.depositor_slug),title:"All studies by this depositor",text:x.depositor}), x.lab ? " · " + x.lab : "") : null,
         x.benchmark ? h("span",null, h("a",{href:"#/b/" + x.benchmark,title:"The benchmark this study is on",text:x.benchmark_title}), (x.benchmarks || []).length > 1 ? ` +${x.benchmarks.length - 1}` : "") : null,
-        h("span",{text:[x.runs || !x.reported ? pl(x.runs,"run","runs") : null, x.reported ? pl(x.reported,"reported result","reported results") : null, pl(x.models,"architecture","architectures")].filter(Boolean).join(" · ")}),
+        h("span",{text:[x.runs || !x.reported ? pl(x.runs,"run","runs") : null, x.reported ? pl(x.reported,"reported result","reported results") : null, pl(x.models, x.model_kind && x.model_kind !== "network" ? "candidate" : "architecture", x.model_kind && x.model_kind !== "network" ? "candidates" : "architectures")].filter(Boolean).join(" · ")}),
         x.created ? h("span",{text:x.created}) : null),
       x.summary || (x.tags || []).length ? descToggle(x.summary ? h("p",{text:x.summary}) : null,
         (x.tags || []).length ? h("div",{class:"tags"}, x.tags.map(t => h("button",{class:"pill plain tagb",type:"button",title:"Show studies with this tag",text:t,onclick:()=>goTo("#/database?tag=" + encodeURIComponent(t.toLowerCase()))}))) : null) : null),
@@ -1373,7 +1378,7 @@ function openHome(){
         h("h1",{text:"Most models never make the paper."}),
         h("p",{class:"lede",text:"Behind a published model there is usually a search through hundreds of architectures and training settings. CAMEO opens those searches up: every model, with its code, how it was trained and how it scored. See what worked, what didn't, and what carries over between studies."}),
         h("div",{class:"land-s"}, q, h("a",{class:"btn big",id:"browse",href:"#/database",text:"Browse the database"}), h("a",{class:"btn big",id:"tolb",href:"#/leaderboards",text:"Leaderboards"})),
-        h("p",{class:"count",id:"totals",text:[pl(T.models,"architecture","architectures"), pl(T.runs,"training run","training runs"), pl(T.studies,"study","studies"), pl(T.benchmarks,"benchmark","benchmarks")].join(" · ")}),
+        h("p",{class:"count",id:"totals",text:[pl(T.models,"model","models"), pl(T.runs,"run","runs"), pl(T.studies,"study","studies"), pl(T.benchmarks,"benchmark","benchmarks")].join(" · ")}),
         h("p",{class:"fine",id:"scope",text:"A study is one search, deposited whole." + (doms.length === 1 && nB ? (nB === 1 ? ` So far, its one benchmark is in ${doms[0].toLowerCase()}.` : ` So far, all ${nB} benchmarks are in ${doms[0].toLowerCase()}.`) : "")})), art),
     h("section",{class:"hl",id:"learn","aria-label":"Learn across studies"},
       h("div",null, h("div",{class:"eyebrow",text:"Why keep the whole search"}), h("h2",{text:"Learn across studies"}),
@@ -1805,8 +1810,16 @@ function drawStudies(found, hit){
           document.querySelectorAll(".spick input").forEach(c => { c.checked = DB.picked.has(c.dataset.id); }); paintPicked(); }})) : null)),
     people.length ? h("p",{class:"people"}, "Depositors: ", people.flatMap((d, i) => [i ? ", " : null, h("a",{href:"#/d/" + encodeURIComponent(d.slug),text:d.name})])) : null,
     h("div",{id:"xact"}),
-    St.length ? studyList(St, true) : h("p",{class:"empty",text:"No study matches. Remove a criterion, or look under Models."}));
+    St.length ? campList(St) : h("p",{class:"empty",text:"No study matches. Remove a criterion, or look under Models."}));
   paintPicked();
+}
+/* a campaign is one dataset's searches: its main search and the searches that followed from it. A long list is folded by campaign. */
+function campList(St){
+  const g = new Map(); for (const s of St){ const k = s.campaign || "Other studies"; if (!g.has(k)) g.set(k, []); g.get(k).push(s); }
+  if (g.size < 2 || St.length <= 12) return studyList(St, true);
+  const open = fltAny() || !!DB.q.trim();
+  return h("div",{class:"camps"}, [...g].map(([k, v]) => h("details",{class:"camp",open}, h("summary",null, h("span",{class:"camp-t",text:k}),
+    h("span",{class:"camp-n",text:pl(v.length,"study","studies") + " · " + fmtInt(v.reduce((a, x) => a + (x.models || 0), 0)) + " models"})), studyList(v, true))));
 }
 /* a filter that is switched on: shown beside the Filters toggle, removed with one click */
 const onChip = (label, off, ic) => h("button",{class:"fchip on",type:"button",title:"Remove this filter","aria-label":"Remove the filter " + label,onclick:off}, ic || null, label, h("span",{class:"x","aria-hidden":"true",text:"×"}));
@@ -1840,7 +1853,7 @@ function drawModels(found){
     b._paint(); put(document.getElementById("dlbox"), b); }
   const shown = M.slice(0, MOD.more ? M.length : 50);
   put(res, h("div",{class:"reshead"}, h("h2",{class:"q",id:"nres",text:pl(M.length,"model","models")})),
-    h("p",{class:"viewnote",id:"modelnote",text:`Each row is a model on a benchmark leaderboard: one architecture, with the run its study chose. The studies record ${fmtInt(INDEX.totals.models)} architectures in all; the ones on no leaderboard are listed in their study. Results are comparable only within one benchmark.`}),
+    h("p",{class:"viewnote",id:"modelnote",text:`Each row is a model on a benchmark leaderboard: one architecture, with the run its study chose. The studies record ${fmtInt(INDEX.totals.models)} models in all; the ones on no leaderboard are listed in their study. Results are comparable only within one benchmark.`}),
     M.length ? modelTable(shown) : h("p",{class:"empty",text:"No model matches."}),
     M.length > shown.length ? h("button",{class:"linkish",type:"button",style:"margin:14px 0",text:`Show all ${M.length} models`,onclick:()=>{ MOD.more = true; drawDatabase(); }}) : null);
 }
@@ -1937,7 +1950,7 @@ function openAbout(sub){
       h("li",null, h("b",{text:"Learn what carries over. "}), "One search shows what works on one dataset. Because every study is in the same format, several can share a plot and a comparison table, and a design choice can be followed from one task to the next."),
       h("li",null, h("b",{text:"Skip what has been tried. "}), "Runs that failed, diverged or changed nothing are kept, each with the idea it was testing, so nobody has to spend the compute to find out again."),
       h("li",null, h("b",{text:"Start a new search from here. "}), "Everything downloads as JSON. A person or an agent can rebuild a model from its entry, or begin a new search from the designs in a study."),
-      h("li",null, h("b",{text:"Study search itself. "}), `The database is also data: ${fmtInt(INDEX.totals.models)} architectures with their code, settings and scores, for anyone building performance predictors or search agents.`)),
+      h("li",null, h("b",{text:"Study search itself. "}), `The database is also data: ${fmtInt(INDEX.totals.models)} models with their code, settings and scores, for anyone building performance predictors or search agents.`)),
     p("Agentic search makes this pressing. One automated search can train hundreds of models, and several can finish within noise of the best, sometimes with quite different architectures. The set says more than the winner does."));
   sec("entry", "", p("An entry is one JSON file for one study. It has four parts."), h("ul",null,
       h("li",null, h("b",{text:"Experiment. "}), "What was studied, by whom, on what data, and in what software and hardware environment."),
@@ -2446,7 +2459,7 @@ async function openStudy(id){
   if (ROUTE.view !== "study" || ROUTE.id !== id) return;
   const S0 = clone(STUDIES[id]), c = fromStudy(S0);
   setCrumbs(meta.benchmark ? [["Database","#/database/benchmarks"],[meta.benchmark_title,"#/b/" + meta.benchmark],[meta.title || "Untitled study",null]] : [["Database","#/database"],[meta.title || "Untitled study",null]]); document.title = (meta.title || "Untitled study") + " · CAMEO";
-  init(c.meta, c.runs, c.models, {status:"published", version:1, history:[{v:1, date:meta.created || today(), reason:"First deposit", nd:0, nr:0}], raw:S0, bundled:true, example:!INDEX.site.live && !meta.made_up, madeUp:!!meta.made_up, id, fileName:"study.json"});
+  init(c.meta, c.runs, c.models, {status:"published", version:1, history:[{v:1, date:meta.created || null, reason:"First deposit", nd:0, nr:0}], raw:S0, bundled:true, example:!INDEX.site.live && !meta.made_up, madeUp:!!meta.made_up, id, fileName:"study.json"});
 }
 
 /* Everything the page shows is read from one study file: the example, or one the depositor drops. */
@@ -2459,7 +2472,7 @@ function stageStudy(S, extra){
 /* Show a study: the bundled one, or a file the depositor just dropped. */
 function init(meta, runs, models, entry){
   META = meta; RUNS = runs; ENTRY = entry; TIE = null;
-  { const dsn = String((META.dataset || {}).name || "").toLowerCase(); BM = ((INDEX || {}).benchmarks || []).find(b => b.match && dsn.includes(b.match)) || null; UNIT = (BM && BM.example_unit) || "examples"; applyUnit(); } D = (META.search && META.search.defaults) || {};
+  { const dsn = String((META.dataset || {}).name || "").toLowerCase(); BM = benchOfDataset(META.dataset) || null; UNIT = (BM && BM.example_unit) || "examples"; applyUnit(); } D = (META.search && META.search.defaults) || {};
   for (const o of [byId, modelById, kids, byLin]) for (const k of Object.keys(o)) delete o[k];
   for (const r of RUNS){ byId[r.id] = r; (byLin[r.lin] = byLin[r.lin] || []).push(r); if (r.parent) (kids[r.parent] = kids[r.parent] || []).push(r.id); }
   MODELS = models; if (models) for (const x of models) modelById[x.id] = x;
@@ -2552,7 +2565,7 @@ function build(){
   const stat = (label, big, sub) => h("div",{class:"stat"}, h("span",{class:"k",text:label}), h("b",{text:big}), h("span",{class:"s",text:sub}));
   const gain = base && base.score && ti.best != null ? (base.score - ti.best) * OBJ.dir / Math.abs(base.score) : null, pct = gain == null ? null : Math.round(Math.abs(gain) * 100);
   const last = ENTRY.history[ENTRY.history.length-1];
-  const where = ENTRY.status === "published" ? (ENTRY.madeUp ? "Made-up data, for the demo" : (ENTRY.example && ENTRY.version === 1) ? "Example entry" : `Version ${ENTRY.version} · published ${last.date}`) : ENTRY.status === "submitted" ? "Submitted, waiting for approval"
+  const where = ENTRY.status === "published" ? (ENTRY.madeUp ? "Made-up data, for the demo" : (ENTRY.example && ENTRY.version === 1) ? "Example entry" : (last.date ? `Version ${ENTRY.version} · published ${last.date}` : `Version ${ENTRY.version}`)) : ENTRY.status === "submitted" ? "Submitted, waiting for approval"
     : ENTRY.status === "staged-edit" ? `Editing version ${ENTRY.version}` : "Staged, not published";
   /* the study at a glance: its question, then what happened in a sentence, then who deposited it */
   const noRes = nOwn - ti.total, bold = t => h("b",{text:t}), bt = best ? (best.t || {})[ym] : null;
@@ -2570,7 +2583,7 @@ function build(){
     h("div",{class:"hrow"},
       h("div",null, h("div",{class:"eyebrow",text:BM ? "Study · " + BM.title : "Study"}), h("h1",{id:"studyline",text:blank(m.study.title) ? "Untitled study" : m.study.title}),
         blank(m.study.question) && !(m.objective||{}).goal ? null : h("p",{class:"squestion",id:"squestion",text:blank(m.study.question) ? m.objective.goal : m.study.question}), facts,
-        h("p",{class:"sub meta",text:[KIND[(m.objective||{}).kind] || "Study", nOwn || !reps.length ? pl(nOwn,"run","runs") : null, reps.length ? pl(reps.length,"reported result","reported results") : null, pl(cn.models,"architecture","architectures"), pl(cn.families,"family","families")].filter(Boolean).join(" · ")}), reproTag(), linksRow()),
+        h("p",{class:"sub meta",text:[KIND[(m.objective||{}).kind] || "Study", nOwn || !reps.length ? pl(nOwn,"run","runs") : null, reps.length ? pl(reps.length,"reported result","reported results") : null, (known(m.study.model_kind) && m.study.model_kind !== "network" ? pl(cn.models,"candidate","candidates") : pl(cn.models,"architecture","architectures")), pl(cn.families,"family","families")].filter(Boolean).join(" · ")}), reproTag(), linksRow()),
       h("div",{class:"whobox"},
         h("div",{class:"who","aria-label":"Deposited by"}, h("div",{class:"avatar",text:initials,"aria-hidden":"true"}),
           h("div",null, c.name ? (dep_ => dep_ ? h("a",{class:"wholink",href:"#/d/" + encodeURIComponent(dep_.slug),title:"All studies by this depositor"}, h("b",{text:c.name})) : h("b",{text:c.name}))(((INDEX || {}).depositors || []).find(x => ENTRY.id && x.studies.includes(ENTRY.id))) : h("b",{text:"Depositor not named"}), h("span",{text:[c.lab, c.institution].filter(x => !blank(x)).join(" · ")}), h("span",{class:"dep",text:where}))),
@@ -3480,8 +3493,10 @@ function modelSaveMenu(mdl, mtab){
 /* A model as layers, as a graph or as code. On a study's page it reads the study on screen. Elsewhere X supplies the model, which view is open and how to redraw. */
 function modelSection(r, X){
   const sec = h("div",{class:"sec"});
-  const mdl = X ? X.mdl : modelById[r.model], mtab = X ? X.tab : state.mtab, again = X ? X.redraw : renderInspector, setTab = v => { if (X) X.setTab(v); else state.mtab = v; again(); };
-  const tabs = h("span",{class:"sp"}, h("div",{class:"seg"},
+  /* rules and equations are not networks: there is no layer list or graph to offer, only the code */
+  const notNet = known((META.study || {}).model_kind) && META.study.model_kind !== "network";
+  const mdl = X ? X.mdl : modelById[r.model], mtab = notNet ? "source" : X ? X.tab : state.mtab, again = X ? X.redraw : renderInspector, setTab = v => { if (X) X.setTab(v); else state.mtab = v; again(); };
+  const tabs = notNet ? h("span",{class:"sp"}) : h("span",{class:"sp"}, h("div",{class:"seg"},
     [["diagram","Layers"],["flow","Graph"],["source","Code"]].map(([v,t]) => h("button",{type:"button",id:"mtab-" + v,"aria-pressed":String(mtab===v),text:t,onclick:()=>setTab(v)}))));
   sec.append(h("h3",null, "Model", tabs));
   if (mdl){ const sv = modelSaveMenu(mdl, mtab); if (sv) tabs.append(sv); }
@@ -3670,11 +3685,11 @@ function checkStudy(S){
   const cnt = new Map(); for (const i of models.map(m => m.id).concat(trials.map(t => t.id))) cnt.set(i, (cnt.get(i) || 0) + 1);
   const dup = [...cnt].filter(e => e[1] > 1).map(e => String(e[0])).sort(); if (dup.length) add("duplicate-id", {n:dup.length, ids:dup.slice(0,5).join(", ")});
   const mids = new Set(models.map(m => m.id)), tids = new Set(trials.map(t => t.id));
-  if ((n = count(trials, t => !mids.has(t.model)))) add("dangling-model", {n});
+  if ((n = count(trials, t => !mids.has(t.model) && !(!known(t.model) && (t.result || {}).status === "not_run")))) add("dangling-model", {n});   /* a run that never ran may name no model */
   if ((n = count(trials, t => known(t.parent_trial) && !tids.has(t.parent_trial)))) add("dangling-parent", {n});
   const {recipes, implied} = recipesOf(S);
   if ((n = count(trials, t => known(t.recipe) && !(t.recipe in recipes)))) add("dangling-recipe", {n});
-  const res = t => isObj(t.result) ? t.result : {}, isNum = v => typeof v === "number" && isFinite(v), isScored = t => isNum(res(t).score) || (kindOf(t) === "reported" && hasMetric(t)), scored = count(trials, isScored);
+  const res = t => isObj(t.result) ? t.result : {}, isNum = v => typeof v === "number" && isFinite(v), isScored = t => isNum(res(t).score) || (["reported","evaluate"].includes(kindOf(t)) && hasMetric(t)), scored = count(trials, isScored);
   if (!scored) add("no-scored");
   if ((n = count(trials, t => res(t).status === "done" && !isScored(t)))) add("done-no-score", {n});
   if ((n = count(trials, t => !RULES.statuses.includes(res(t).status)))) add("bad-status", {n, allowed:RULES.statuses.join(", ")});
@@ -3723,15 +3738,15 @@ function checkStudy(S){
     rep.sufficient = {
       experiment:{ok:known(pathGet(S, "contributor.name")) && known(pathGet(S, "dataset.name")) && hasLink && hasSplit && hasKnown(S.environment)},
       model:{ok:needCode.length > 0 && nCode === needCode.length},
-      training:{ok:own.length > 0 && !(nSeed || nBase || nEvalW) && Object.values(rep.reproduce).every(r => !r.runs || r.level !== "partial")},
-      performance:{ok:own.length > 0 && !bad && (known(D_(pathGet(S, "evaluation.training_context")).device) || !trained.length) && known(D_(pathGet(S, "evaluation.speed_context")).device)}};
-    const su = rep.sufficient, core = own.length > 0 && !(nSeed || nBase || nEvalW) && !Object.values(rep.reproduce).some(r => r.runs && r.missing.some(m => m.id.startsWith("setting:")));
+      training:{ok:own.length > 0 && !nEvalW && Object.values(rep.reproduce).every(r => !r.runs || r.level !== "partial")},
+      performance:{ok:own.length > 0 && !count(doneT, t => !(hasKnown(res(t).valid) || hasKnown(res(t).test) || hasKnown(res(t).evaluations)))}};   /* the results the study has; size, time and speed do not hold a star back */
+    const su = rep.sufficient, core = own.length > 0 && !nEvalW && !Object.values(rep.reproduce).some(r => r.runs && r.missing.some(m => m.id.startsWith("setting:")));
     let level, next;
     if (repOnly){ level = "none"; next = ["runs made in this study"]; }
     else if (!(hasLink && su.model.ok)){ level = "none"; next = (hasLink ? [] : ["a link to every dataset"]).concat(su.model.ok ? [] : ["model code"]); }
     else if (["experiment","model","training","performance"].every(k => su[k].ok)){ level = "gold"; next = []; }
     else if (core){ level = "silver"; next = ["experiment","training","performance"].filter(k => !su[k].ok); }
-    else { level = "bronze"; next = ["every run's training settings and seed, or a link to the weights it scored"]; }
+    else { level = "bronze"; next = ["every run's training settings, or a link to the weights it scored"]; }
     rep.star = {level, label:RULES.stars[level].label, next}; }
   if ((n = count(trials, t => (res(t).diverged || []).length))) rep.checked.push(`${n} run${n === 1 ? " has" : "s have"} a metric recorded as diverged`);
   rep.checked.push(`${trials.length} runs, ${models.length} models, ${scored} with a score`);
