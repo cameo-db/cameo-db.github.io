@@ -744,7 +744,9 @@ kbd{font-family:var(--font-mono);font-size:11px;color:var(--muted);border:1px so
 .camp{border-top:1px solid var(--line)} .camp:last-child{border-bottom:1px solid var(--line)}
 .camp>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:14px;padding:16px 4px} .camp>summary::-webkit-details-marker{display:none}
 .camp>summary::before{content:"+";color:var(--accent);font-family:var(--font-mono);width:12px} .camp[open]>summary::before{content:"−"}
-.camp-t{font-family:var(--font-display);font-size:21px;color:var(--ink)} .camp-n{color:var(--muted);font-size:13.5px}
+.camp-pick{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer} .camp-pick input{width:16px;height:16px}
+.camp-t{font-family:var(--font-display);font-size:21px;color:var(--ink)}
+.camp.sub{margin-left:28px;border-top:1px solid var(--line);border-bottom:0} .camp.sub>summary{padding:12px 4px} .camp.sub .camp-t{font-size:17px} .camp-n{color:var(--muted);font-size:13.5px}
 .camp>summary:hover .camp-t{text-decoration:underline} .camp>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .benchnote{margin:10px 0 0;font-size:13.5px;color:var(--ink-2);border-left:2px solid var(--accent);padding:1px 0 1px 10px;max-width:80ch}
 .people{color:var(--ink-2);font-size:14px;margin:0 0 12px}
@@ -1501,6 +1503,7 @@ function paintPicked(){
   if (!shown.length) put(box);
   else if (shown.length === all && !DB.q.trim() && !fltAny() && known(INDEX.site.bundle)) put(box, h("a",{class:"btn",id:"dlst",href:String(INDEX.site.bundle),download:"cameo-all.json",title:"Every study in one JSON file",text:`Download all ${all}`}));
   else put(box, h("button",{class:"btn",type:"button",id:"dlst",title:"The studies listed below, merged into one JSON file",text:shown.length === all ? `Download all ${all}` : shown.length === 1 ? "Download this study" : `Download these ${shown.length} studies`,onclick:e=>downloadStudies(shown.slice(), e.currentTarget)}));
+  document.querySelectorAll(".camp").forEach(c => { const all_ = [...c.querySelectorAll(".spick input")], t = c.querySelector(":scope > summary .camp-all"); if (t) t.checked = all_.length > 0 && all_.every(x => DB.picked.has(x.dataset.id)); });
   renderStudyTray();
   paintAcross();
   const pa = document.getElementById("pickall"); if (pa){ const k = shown.filter(id => DB.picked.has(id)).length; pa.checked = k > 0 && k === shown.length; pa.indeterminate = k > 0 && k < shown.length; }
@@ -1817,9 +1820,17 @@ function drawStudies(found, hit){
 function campList(St){
   const g = new Map(); for (const s of St){ const k = s.campaign || "Other studies"; if (!g.has(k)) g.set(k, []); g.get(k).push(s); }
   if (g.size < 2 || St.length <= 12) return studyList(St, true);
-  const open = fltAny() || !!DB.q.trim();
-  return h("div",{class:"camps"}, [...g].map(([k, v]) => h("details",{class:"camp",open}, h("summary",null, h("span",{class:"camp-t",text:k}),
-    h("span",{class:"camp-n",text:pl(v.length,"study","studies") + " · " + fmtInt(v.reduce((a, x) => a + (x.models || 0), 0)) + " models"})), studyList(v, true))));
+  const open = fltAny() || !!DB.q.trim(), nMod = v => pl(v.reduce((a, x) => a + (x.models || 0), 0),"model","models");
+  /* one tick takes a whole group; the click must not also fold or unfold it */
+  const pick = (v, what) => h("label",{class:"camp-pick",onclick:e=>e.stopPropagation()}, "Select all", h("input",{type:"checkbox",class:"camp-all","aria-label":"Select all " + v.length + " studies of " + what,checked:v.every(x => DB.picked.has(x.id)),
+    onchange:e=>{ for (const x of v) if (e.target.checked) DB.picked.add(x.id); else DB.picked.delete(x.id);
+      document.querySelectorAll(".spick input").forEach(c => { c.checked = DB.picked.has(c.dataset.id); }); paintPicked(); }}));
+  /* the student searches of a campaign were run together, so they are listed as one group under it */
+  const isStudent = x => /distill|student/i.test(x.id + " " + (x.title || ""));
+  return h("div",{class:"camps"}, [...g].map(([k, v]) => { const st = v.filter(isStudent), main = v.filter(x => !isStudent(x)), fold = st.length > 1 && main.length > 0;
+    return h("details",{class:"camp",open}, h("summary",null, h("span",{class:"camp-t",text:k}), h("span",{class:"camp-n",text:pl(v.length,"study","studies") + " · " + nMod(v)}), pick(v, k)),
+      fold ? [main.length ? studyList(main, true) : null, h("details",{class:"camp sub",open}, h("summary",null, h("span",{class:"camp-t",text:"Student searches"}),
+        h("span",{class:"camp-n",text:pl(st.length,"study","studies") + " · " + nMod(st)}), pick(st, "the student searches of " + k)), studyList(st, true))] : studyList(v, true)); }));
 }
 /* a filter that is switched on: shown beside the Filters toggle, removed with one click */
 const onChip = (label, off, ic) => h("button",{class:"fchip on",type:"button",title:"Remove this filter","aria-label":"Remove the filter " + label,onclick:off}, ic || null, label, h("span",{class:"x","aria-hidden":"true",text:"×"}));
@@ -1934,12 +1945,12 @@ function openAbout(sub){
   /* one topic is shown at a time; the list on the left says which, and each has its own address */
   const T = {}, sec = (id, t, ...kids_) => { T[id] = kids_; }, p = (...k) => h("p",null, k), a = (href, text) => h("a",{href,target:"_blank",rel:"noopener",text}), inl = (href, text) => h("a",{href,text}), mono = t => h("span",{class:"mono",text:t});
   const fb = INDEX.benchmarks[0], fs_ = INDEX.studies[0], files = [["index.json","index.json","Every study, benchmark and depositor, with counts and stars."],
-    ["cameo-all.json","cameo-all.json","Every study in one file: a list of whole entries."],
+    known(INDEX.site.bundle) ? ["cameo-all.json","cameo-all.json","Every study in one file: a list of whole entries."] : null,
     ["studies/<study id>.json", fs_ ? "studies/" + fs_.id + ".json" : null, "One study: its models, training recipes and runs."],
     ["models.json","models.json","One row for each model on each leaderboard: result, parameters, speed, training time and study."],
     ["boards/<benchmark id>.json", fb ? "boards/" + fb.id + ".json" : null, "One leaderboard, how each study on it prepared the data, and one row per run with every metric it recorded."],
     ["kit/rules.json","kit/rules.json","The checks, the open licenses, and what each star means."],
-    ["llms.txt","llms.txt","This list as plain text, for agents."]];
+    ["llms.txt","llms.txt","This list as plain text, for agents."]].filter(Boolean);
   const h3 = (id, t) => h("h3",{id:"about-" + id,text:t});
   const evoA = () => a(EVO.docs, "evoloop");
   sec("why", "", p("Behind a published model there is usually a search. A person, or more and more often an AI agent, trains hundreds of architectures and training settings, compares them, and writes up the one that won. The rest make a cameo: trained, scored, and left out."),
@@ -1970,7 +1981,7 @@ function openAbout(sub){
     h("ul",null,
       h("li",null, h("b",{text:"One study. "}), "Use Download study (JSON) on the study's page. The file is indented for reading. The same entry on one line is at ", mono("studies/<study id>.json"), "."),
       h("li",null, h("b",{text:"Several studies. "}), "Tick studies in the database and choose Download merged studies (JSON). The file has three lists. ", mono("studies"), " holds the whole entries, unchanged. ", mono("rows"), " has one line per run with the benchmark's metric on both splits, ready to plot. ", mono("contents"), " says where each study stores that metric. Run ids repeat between studies, so key a run by study and run together."),
-      h("li",null, h("b",{text:"Everything. "}), mono("cameo-all.json"), " holds every study."),
+      known(INDEX.site.bundle) ? h("li",null, h("b",{text:"Everything. "}), mono("cameo-all.json"), " holds every study.") : h("li",null, h("b",{text:"Everything. "}), "In the database, choose Download all. The page fetches every study and saves them as one file."),
       h("li",null, h("b",{text:"Models. "}), "Select models on a leaderboard, in the Models list, in a study's table or in the merged view. The bar at the foot of the page downloads them as one file or compares them side by side. Each model comes with its code, training settings and results, and a list of what is still needed to retrain it."),
       h("li",null, h("b",{text:"A starting point for a search. "}), "A study's file can seed a new search. ", evoA(), ", an open-source autoresearch loop, takes one and starts from its best designs.")),
     h("div",{class:"card scrollx",tabindex:"0",role:"region","aria-label":"Data files"}, h("table",{class:"lb",id:"filetable"}, h("thead",null, h("tr",null, h("th",{text:"File"}), h("th",{text:"What it holds"}), h("th",null, h("span",{class:"vh",text:"Open"})))),
@@ -2491,7 +2502,7 @@ function init(meta, runs, models, entry){
     const scored = RUNS.filter(r => r.score != null), most = k => scored.length && scored.filter(r => Q[k].get(r) != null).length * 2 >= scored.length;
     state.ax = {x:blankAxis(RUNS.some(r => r.speed) ? "speed" : ["params","mins"].find(most) || "order"), y:yAxis()}; }
   state.hx = blankAxis("order"); state.hy = blankAxis(Q[OBJ.metric] ? OBJ.metric : acc[0], OBJ.split === "test" ? "test" : "valid");
-  state.tab = (RUNS.some(r => (r.evals || []).length) && Object.keys(META.datasets || {}).length > 1) ? "datasets" : "compare"; state.dsSort = null; state.rowsAll = false; state.mode = "family"; state.sort = RUNS.some(r => r.score != null) ? {key:"score", dir:OBJ.dir} : {key:"tp", dir:-1}; state.hidden = new Set(); state.q = ""; state.noScore = false; state.hideCols = new Set(); state.colW = {}; state.vm = null; state.tm = null; state.corrOpen = false;
+  state.tab = RUNS.some(r => r.parent) ? "history" : (RUNS.some(r => (r.evals || []).length) && Object.keys(META.datasets || {}).length > 1) ? "datasets" : "compare"; state.dsSort = null; state.rowsAll = false; state.mode = "family"; state.sort = RUNS.some(r => r.score != null) ? {key:"score", dir:OBJ.dir} : {key:"tp", dir:-1}; state.hidden = new Set(); state.q = ""; state.noScore = false; state.hideCols = new Set(); state.colW = {}; state.vm = null; state.tm = null; state.corrOpen = false;
   for (const f of FIELDS) f._other = false;
   snapshot(); state.editorOpen = staged() && checklist().block.length > 0;
   build(); wire();
@@ -2648,7 +2659,7 @@ function setCap(items, notes){
   if (state.notes && notes.length) kids_.push(h("div",{class:"notes"}, notes.map(t => h("p",{text:t}))));
   document.getElementById("cap").replaceChildren(...kids_);
 }
-const TABS = [["compare","Chart"],["datasets","By dataset"],["history","Search history"],["lineage","Lineage"]];
+const TABS = [["history","Search history"],["compare","Chart"],["datasets","By dataset"],["lineage","Lineage"]];   /* the search as it unfolded comes first: it reads the same for networks, rules and equations */
 function renderTabs(){
   /* search history and lineage only mean something when runs descend from one another */
   const hasPar = RUNS.some(r => r.parent), hasEv = RUNS.some(r => (r.evals || []).length), tabs = TABS.filter(t => t[0] === "compare" || (t[0] === "datasets" ? hasEv : hasPar)); if (!tabs.some(t => t[0] === state.tab)) state.tab = "compare";

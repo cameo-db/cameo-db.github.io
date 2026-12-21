@@ -17,8 +17,12 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL:', m)
   await go('', '#totals'); ok(new RegExp(I.totals.studies + ' stud', 'i').test(await p.locator('#totals').innerText()), 'the front page counts the studies'); await scan('front page');
   await go('#/database', '.srow'); ok(await p.locator('.srow').count() === I.studies.length, 'the Database lists every study');
   const camps = new Set(I.studies.map(s => s.campaign || 'Other studies')).size;
-  if (camps > 1 && I.studies.length > 12) { ok(await p.locator('.camp').count() === camps && await p.locator('.camp[open]').count() === 0, 'studies are folded by campaign');
+  if (camps > 1 && I.studies.length > 12) { ok(await p.locator('.camp:not(.sub)').count() === camps && await p.locator('.camp[open]').count() === 0, 'studies are folded by campaign');
+    const subs = await p.locator('.camp.sub').count(); if (subs) ok(await p.locator('.camp.sub .srow').count() > subs && (await p.locator('.camp.sub > summary .camp-t').first().textContent()) === 'Student searches', 'student searches are grouped inside their campaign');
     await p.fill('#browseq', I.studies[0].title.split(' ')[0]); await p.waitForTimeout(500); ok(await p.locator('.camp').count() === 0 || await p.locator('.camp:not([open])').count() === 0, 'a search opens the groups it matches'); await p.fill('#browseq', ''); }
+  if (await p.locator('.camp-all').count()) { const n0 = await p.locator('.camp').first().locator('.srow').count(); await p.locator('.camp-all').first().check();
+    ok(await p.locator('.camp').first().locator('.spick input:checked').count() === n0 && await p.locator('.spick input:checked').count() === n0 && !(await p.locator('.camp').first().evaluate(e => e.open)), 'one tick selects every study of a campaign, and only those, without unfolding it');
+    await p.locator('.camp-all').first().uncheck(); ok(await p.locator('.spick input:checked').count() === 0, 'and one tick clears them'); }
   await scan('database');
   for (const x of I.benchmarks) { await go('#/b/' + x.id, '#board tbody tr'); await scan('benchmark ' + x.id); }
   for (const s of I.studies) { await go('#/s/' + s.id, '#tbl tbody tr'); await p.waitForTimeout(120); await p.locator('#tbl tbody tr').first().click(); await p.waitForTimeout(120); await scan('study ' + s.id);

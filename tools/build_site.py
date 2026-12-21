@@ -259,8 +259,7 @@ Any agent or training loop can write an entry from the instructions above.
 - [models.json](%(b)smodels.json): every model on every leaderboard, one row each
 - `%(b)sboards/<benchmark id>.json`: one leaderboard, and how each study on it prepared the data. Its `runs` list has one row for every run of every study on the benchmark, with the benchmark's metric on the validation and test splits under one name, the parameter count and the status. Each row's `m` holds every other metric the run recorded, under the name its study gave it. Key a run by `study` and `run` together: run ids repeat between studies. `studies[].fields` says where each study's file stores the metric
 - `%(b)sstudies/<study id>.json`: one whole entry, in the format the instructions describe
-- [cameo-all.json](%(b)scameo-all.json): every entry in one file, as `{"studies": [...]}`. Use it to start a new search from what has been tried
-
+%(all)s
 Benchmark and study ids are listed in index.json. Results marked `"kind": "reported"` were copied from a paper, not run by the depositor.
-""" % {"b": base})
+""" % {"b": base, "all": ("- [cameo-all.json](%scameo-all.json): every entry in one file, as `{\"studies\": [...]}`. Use it to start a new search from what has been tried\n" % base) if index["site"].get("bundle") else ""})
 print("built %d studies, %d benchmarks, %d models on leaderboards, %d skipped" % (len(index["studies"]), len(index["benchmarks"]), len(flat), failed))
