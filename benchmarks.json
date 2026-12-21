@@ -18,7 +18,27 @@
     "label": "Paper",
     "href": "https://doi.org/10.1038/s41588-022-01048-5"
    }
-  ]
+  ],
+  "dataset_group": "DeepSTARR fly enhancers",
+  "variant": "Models trained on the measurements"
+ },
+ {
+  "id": "deepstarr-distill",
+  "title": "DeepSTARR enhancer activity, distilled students",
+  "dataset": "DeepSTARR UMI-STARR-seq, Drosophila S2",
+  "task": "Regression from 249 bp of DNA",
+  "domain": "Genomics",
+  "task_type": "Distillation",
+  "example_unit": "seq",
+  "metric": "pearson",
+  "split": "test",
+  "metric_label": "Test Pearson r",
+  "metric_short": "Test Pearson r",
+  "direction": "maximize",
+  "description": "Single networks trained to reproduce a 20-model ensemble on DeepSTARR, scored on the measured test set.",
+  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements.",
+  "dataset_group": "DeepSTARR fly enhancers",
+  "variant": "Distilled students"
  },
  {
   "id": "gosai-mpra",
@@ -40,7 +60,9 @@
     "href": "https://doi.org/10.1038/s41586-024-08070-z"
    }
   ],
-  "metric_short": "Test Pearson r"
+  "metric_short": "Test Pearson r",
+  "dataset_group": "Gosai MPRA",
+  "variant": "Models trained on the measurements"
  },
  {
   "id": "k562-atac",
@@ -66,7 +88,27 @@
     "label": "ChromBPNet preprint",
     "href": "https://doi.org/10.1101/2024.12.25.630221"
    }
-  ]
+  ],
+  "dataset_group": "K562 ATAC-seq",
+  "variant": "Models trained on the measurements"
+ },
+ {
+  "id": "k562-atac-distill",
+  "title": "K562 ATAC-seq profiles, distilled students",
+  "dataset": "K562 ATAC-seq, ChromBPNet fold 0",
+  "task": "Profile and count prediction from 2,114 bp of DNA",
+  "domain": "Genomics",
+  "task_type": "Distillation",
+  "example_unit": "seq",
+  "metric": "score",
+  "split": "valid",
+  "metric_label": "Validation distillation score",
+  "metric_short": "Validation score",
+  "direction": "maximize",
+  "description": "Single networks trained to reproduce a 19-model ensemble on K562 ATAC-seq.",
+  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements. Ranked on validation data, which each search also used to choose its models. The score is each search's own measure of agreement with the ensemble.",
+  "dataset_group": "K562 ATAC-seq",
+  "variant": "Distilled students"
  },
  {
   "id": "k562-procap",
@@ -89,7 +131,27 @@
     "label": "ProCapNet preprint",
     "href": "https://doi.org/10.1101/2024.05.28.596138"
    }
-  ]
+  ],
+  "dataset_group": "K562 PRO-cap",
+  "variant": "Models trained on the measurements"
+ },
+ {
+  "id": "k562-procap-distill",
+  "title": "K562 PRO-cap profiles, distilled students",
+  "dataset": "K562 PRO-cap, ProCapNet data, fold 1",
+  "task": "Profile and count prediction from 2,114 bp of DNA",
+  "domain": "Genomics",
+  "task_type": "Distillation",
+  "example_unit": "seq",
+  "metric": "score",
+  "split": "valid",
+  "metric_label": "Validation distillation score",
+  "metric_short": "Validation score",
+  "direction": "maximize",
+  "description": "Single networks trained to reproduce a 20-model ensemble on K562 PRO-cap.",
+  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements. Ranked on validation data, which each search also used to choose its models. The score is each search's own measure of agreement with the ensemble.",
+  "dataset_group": "K562 PRO-cap",
+  "variant": "Distilled students"
  },
  {
   "id": "parm-k562",
@@ -112,7 +174,97 @@
     "label": "PARM paper",
     "href": "https://doi.org/10.1038/s41586-025-10093-z"
    }
-  ]
+  ],
+  "dataset_group": "PARM promoter MPRA, K562",
+  "variant": "Models trained on the measurements"
+ },
+ {
+  "id": "parm-k562-distill",
+  "title": "PARM promoter MPRA, distilled students",
+  "dataset": "PARM promoter MPRA, library v2_MH4, K562",
+  "task": "Regression from DNA fragments of 93 to 600 bp",
+  "domain": "Genomics",
+  "task_type": "Distillation",
+  "example_unit": "seq",
+  "metric": "score",
+  "split": "valid",
+  "metric_label": "Validation distillation score",
+  "metric_short": "Validation score",
+  "direction": "maximize",
+  "description": "Single networks trained to reproduce a 20-model ensemble on the PARM library.",
+  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements. Ranked on validation data, which each search also used to choose its models. The score is each search's own measure of agreement with the ensemble.",
+  "dataset_group": "PARM promoter MPRA, K562",
+  "variant": "Distilled students"
+ },
+ {
+  "id": "grace",
+  "title": "GRACE paired binding sites, GM12878",
+  "dataset": "GRACE composite-element MPRA, GM12878 (Fan et al. 2026)",
+  "task": "Regression from 30 bp of DNA",
+  "domain": "Genomics",
+  "task_type": "Regression",
+  "example_unit": "seq",
+  "metric": "test_r2",
+  "split": "test",
+  "metric_label": "Test R²",
+  "metric_short": "Test R²",
+  "direction": "maximize",
+  "description": "Predict the reporter activity of 30 bp inserts carrying one or two transcription factor motifs in GM12878 cells.",
+  "dataset_group": "GRACE paired binding sites, GM12878",
+  "variant": "Models trained on the measurements"
+ },
+ {
+  "id": "grace-distill",
+  "title": "GRACE paired binding sites, distilled students",
+  "dataset": "GRACE composite-element MPRA, GM12878 (Fan et al. 2026)",
+  "task": "Regression from 30 bp of DNA",
+  "domain": "Genomics",
+  "task_type": "Distillation",
+  "example_unit": "seq",
+  "metric": "test_r2",
+  "split": "test",
+  "metric_label": "Test R²",
+  "metric_short": "Test R²",
+  "direction": "maximize",
+  "description": "Single networks trained to reproduce a 20-model ensemble on the GRACE library, scored on the measured test set.",
+  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements.",
+  "dataset_group": "GRACE paired binding sites, GM12878",
+  "variant": "Distilled students"
+ },
+ {
+  "id": "crested",
+  "title": "Mouse cortex accessibility (CREsted)",
+  "dataset": "CREsted mouse motor cortex, BICCN scATAC",
+  "task": "Accessibility in 19 cell types from 2,114 bp of DNA",
+  "domain": "Genomics",
+  "task_type": "Regression",
+  "example_unit": "seq",
+  "metric": "test_all_r",
+  "split": "test",
+  "metric_label": "Test Pearson r over all peaks",
+  "metric_short": "Test r, all peaks",
+  "direction": "maximize",
+  "description": "Predict scATAC peak accessibility in 19 mouse motor cortex cell types from DNA sequence, on the benchmark of the CREsted study.",
+  "dataset_group": "Mouse cortex accessibility (CREsted)",
+  "variant": "Models trained on the measurements"
+ },
+ {
+  "id": "crested-distill",
+  "title": "Mouse cortex accessibility, distilled students",
+  "dataset": "CREsted mouse motor cortex, BICCN scATAC",
+  "task": "Accessibility in 19 cell types from 2,114 bp of DNA",
+  "domain": "Genomics",
+  "task_type": "Distillation",
+  "example_unit": "seq",
+  "metric": "test_all_r",
+  "split": "test",
+  "metric_label": "Test Pearson r over all peaks",
+  "metric_short": "Test r, all peaks",
+  "direction": "maximize",
+  "description": "Single networks trained to reproduce an 18-model ensemble on the CREsted benchmark, scored on the measured test set.",
+  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements.",
+  "dataset_group": "Mouse cortex accessibility (CREsted)",
+  "variant": "Distilled students"
  },
  {
   "id": "humanbraindev",
@@ -135,133 +287,9 @@
     "label": "Bolero preprint",
     "href": "https://www.biorxiv.org/content/10.64898/2026.10.19.760026v1"
    }
-  ]
- },
- {
-  "id": "deepstarr-distill",
-  "title": "DeepSTARR enhancer activity, distilled students",
-  "dataset": "DeepSTARR UMI-STARR-seq, Drosophila S2",
-  "task": "Regression from 249 bp of DNA",
-  "domain": "Genomics",
-  "task_type": "Distillation",
-  "example_unit": "seq",
-  "metric": "pearson",
-  "split": "test",
-  "metric_label": "Test Pearson r",
-  "metric_short": "Test Pearson r",
-  "direction": "maximize",
-  "description": "Single networks trained to reproduce a 20-model ensemble on DeepSTARR, scored on the measured test set.",
-  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements."
- },
- {
-  "id": "grace",
-  "title": "GRACE paired binding sites, GM12878",
-  "dataset": "GRACE composite-element MPRA, GM12878 (Fan et al. 2026)",
-  "task": "Regression from 30 bp of DNA",
-  "domain": "Genomics",
-  "task_type": "Regression",
-  "example_unit": "seq",
-  "metric": "test_r2",
-  "split": "test",
-  "metric_label": "Test R²",
-  "metric_short": "Test R²",
-  "direction": "maximize",
-  "description": "Predict the reporter activity of 30 bp inserts carrying one or two transcription factor motifs in GM12878 cells."
- },
- {
-  "id": "grace-distill",
-  "title": "GRACE paired binding sites, distilled students",
-  "dataset": "GRACE composite-element MPRA, GM12878 (Fan et al. 2026)",
-  "task": "Regression from 30 bp of DNA",
-  "domain": "Genomics",
-  "task_type": "Distillation",
-  "example_unit": "seq",
-  "metric": "test_r2",
-  "split": "test",
-  "metric_label": "Test R²",
-  "metric_short": "Test R²",
-  "direction": "maximize",
-  "description": "Single networks trained to reproduce a 20-model ensemble on the GRACE library, scored on the measured test set.",
-  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements."
- },
- {
-  "id": "crested",
-  "title": "Mouse cortex accessibility (CREsted)",
-  "dataset": "CREsted mouse motor cortex, BICCN scATAC",
-  "task": "Accessibility in 19 cell types from 2,114 bp of DNA",
-  "domain": "Genomics",
-  "task_type": "Regression",
-  "example_unit": "seq",
-  "metric": "test_all_r",
-  "split": "test",
-  "metric_label": "Test Pearson r over all peaks",
-  "metric_short": "Test r, all peaks",
-  "direction": "maximize",
-  "description": "Predict scATAC peak accessibility in 19 mouse motor cortex cell types from DNA sequence, on the benchmark of the CREsted study."
- },
- {
-  "id": "crested-distill",
-  "title": "Mouse cortex accessibility, distilled students",
-  "dataset": "CREsted mouse motor cortex, BICCN scATAC",
-  "task": "Accessibility in 19 cell types from 2,114 bp of DNA",
-  "domain": "Genomics",
-  "task_type": "Distillation",
-  "example_unit": "seq",
-  "metric": "test_all_r",
-  "split": "test",
-  "metric_label": "Test Pearson r over all peaks",
-  "metric_short": "Test r, all peaks",
-  "direction": "maximize",
-  "description": "Single networks trained to reproduce an 18-model ensemble on the CREsted benchmark, scored on the measured test set.",
-  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements."
- },
- {
-  "id": "parm-k562-distill",
-  "title": "PARM promoter MPRA, distilled students",
-  "dataset": "PARM promoter MPRA, library v2_MH4, K562",
-  "task": "Regression from DNA fragments of 93 to 600 bp",
-  "domain": "Genomics",
-  "task_type": "Distillation",
-  "example_unit": "seq",
-  "metric": "score",
-  "split": "valid",
-  "metric_label": "Validation distillation score",
-  "metric_short": "Validation score",
-  "direction": "maximize",
-  "description": "Single networks trained to reproduce a 20-model ensemble on the PARM library.",
-  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements. Ranked on validation data, which each search also used to choose its models. The score is each search's own measure of agreement with the ensemble."
- },
- {
-  "id": "k562-procap-distill",
-  "title": "K562 PRO-cap profiles, distilled students",
-  "dataset": "K562 PRO-cap, ProCapNet data, fold 1",
-  "task": "Profile and count prediction from 2,114 bp of DNA",
-  "domain": "Genomics",
-  "task_type": "Distillation",
-  "example_unit": "seq",
-  "metric": "score",
-  "split": "valid",
-  "metric_label": "Validation distillation score",
-  "metric_short": "Validation score",
-  "direction": "maximize",
-  "description": "Single networks trained to reproduce a 20-model ensemble on K562 PRO-cap.",
-  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements. Ranked on validation data, which each search also used to choose its models. The score is each search's own measure of agreement with the ensemble."
- },
- {
-  "id": "k562-atac-distill",
-  "title": "K562 ATAC-seq profiles, distilled students",
-  "dataset": "K562 ATAC-seq, ChromBPNet fold 0",
-  "task": "Profile and count prediction from 2,114 bp of DNA",
-  "domain": "Genomics",
-  "task_type": "Distillation",
-  "example_unit": "seq",
-  "metric": "score",
-  "split": "valid",
-  "metric_label": "Validation distillation score",
-  "metric_short": "Validation score",
-  "direction": "maximize",
-  "description": "Single networks trained to reproduce a 19-model ensemble on K562 ATAC-seq.",
-  "note": "Students are trained on a teacher ensemble's predictions, so they are listed apart from models trained on the measurements. Ranked on validation data, which each search also used to choose its models. The score is each search's own measure of agreement with the ensemble."
+  ],
+  "dataset_group": "HumanBrainDev",
+  "variant": "Models trained on the measurements"
  },
  {
   "id": "abc-rules",
@@ -277,7 +305,9 @@
   "metric_short": "K562 AUPRC",
   "direction": "maximize",
   "description": "Score candidate enhancer-gene pairs with a rule that combines chromatin measurements, with nothing fitted to labels.",
-  "note": "Ranked on the K562 panel each search used to choose its rules, so the ranking is not held out."
+  "note": "Ranked on the K562 panel each search used to choose its rules, so the ranking is not held out.",
+  "dataset_group": "Enhancer-gene links, K562 CRISPR screens",
+  "variant": "Rules, later evaluation"
  },
  {
   "id": "abc-original",
@@ -293,6 +323,8 @@
   "metric_short": "K562 AUPRC",
   "direction": "maximize",
   "description": "The campaign's first four searches, over regressions and rules. They used an earlier evaluation than the later rule searches, so they are listed apart.",
-  "note": "Ranked on the K562 panel each search used to choose its rules, so the ranking is not held out. The records of these four searches do not name their dataset."
+  "note": "Ranked on the K562 panel each search used to choose its rules, so the ranking is not held out.",
+  "dataset_group": "Enhancer-gene links, K562 CRISPR screens",
+  "variant": "First searches, earlier evaluation"
  }
 ]

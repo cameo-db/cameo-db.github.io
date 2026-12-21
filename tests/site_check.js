@@ -24,6 +24,8 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL:', m)
     ok(await p.locator('.camp').first().locator('.spick input:checked').count() === n0 && await p.locator('.spick input:checked').count() === n0 && !(await p.locator('.camp').first().evaluate(e => e.open)), 'one tick selects every study of a campaign, and only those, without unfolding it');
     await p.locator('.camp-all').first().uncheck(); ok(await p.locator('.spick input:checked').count() === 0, 'and one tick clears them'); }
   await scan('database');
+  await go('#/leaderboards', '.lbitem'); { const groups = new Set(I.benchmarks.map(b => b.dataset_group || b.dataset || b.title)).size;
+    ok(await p.locator('.lbgroup').count() === groups && await p.locator('.lbitem').count() === I.benchmarks.length, 'Leaderboards lists every benchmark under its dataset'); await scan('leaderboards'); }
   for (const x of I.benchmarks) { await go('#/b/' + x.id, '#board tbody tr'); await scan('benchmark ' + x.id); }
   for (const s of I.studies) { await go('#/s/' + s.id, '#tbl tbody tr'); await p.waitForTimeout(120); await p.locator('#tbl tbody tr').first().click(); await p.waitForTimeout(120); await scan('study ' + s.id);
     if (s.model_kind && s.model_kind !== 'network') { await p.click('#insp .itabs >> text=Model'); await p.waitForTimeout(100); ok(await p.locator('#mtab-diagram').count() === 0 && await p.locator('#insp pre.src').count() === 1, s.id + ': a ' + s.model_kind + ' shows its code and no layer tabs'); await p.click('#insp .itabs >> text=Summary'); } }

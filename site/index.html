@@ -1050,6 +1050,8 @@ h1{font-weight:600} .page-h h1{font-size:40px;font-weight:600} .hero2 h1{font-si
 .lbp-side{position:sticky;top:82px;max-height:calc(100vh - 100px);overflow:auto;display:grid;gap:12px;padding:2px}
 .lbp-side .search{margin:0} .lb-chips{display:flex;gap:6px;flex-wrap:wrap} .lb-sort .tsel{font-size:13px;color:var(--ink-2);display:inline-flex;gap:8px;align-items:center}
 .lb-sort select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
+.lbgroup{margin:0 0 18px} .lbg-t{font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.015em;margin:0 0 2px} .lbg-m{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.lbitem.in .t{font-size:14px}
 .lb-n{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:2px 0 8px}
 .lbitem{display:grid;gap:3px;width:100%;text-align:left;font:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin:0 0 8px;cursor:pointer;color:var(--ink);transition:border-color .12s,background-color .12s}
 .lbitem:hover{border-color:var(--accent)} .lbitem[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-wash);box-shadow:inset 3px 0 0 var(--accent)}
@@ -1540,17 +1542,24 @@ async function openLeaderboards(r){
   if (r.id && all.some(b => b.id === r.id)){ if (LB.id !== r.id || r.split || r.y){ LB.split = r.split === "valid" || r.split === "test" ? r.split : null; LB.metric = r.y || null; } if (LB.id !== r.id || r.m) LB.sel = r.m || null; LB.id = r.id; }
   const tagsOf = b => [b.domain, b.task_type].filter(Boolean), tagCount = {}; for (const b of all) for (const t of tagsOf(b)) tagCount[t] = (tagCount[t] || 0) + 1;
   const listBox = h("div",{id:"lblist"}), boardBox = h("section",{class:"card",id:"lbboard","aria-live":"polite"}), panel = h("aside",{class:"card insp",id:"lbinsp","aria-label":"Selected model",hidden:true}), chips = h("div",{class:"lb-chips"});
-  const q = h("input",{class:"search",type:"search",id:"lbq",value:LB.q,placeholder:"Find a benchmark: dataset, task, assay…","aria-label":"Find a benchmark"}); q.addEventListener("input", () => { LB.q = q.value; drawList(); });
+  const q = h("input",{class:"search",type:"search",id:"lbq",value:LB.q,placeholder:"Find a dataset or benchmark","aria-label":"Find a benchmark"}); q.addEventListener("input", () => { LB.q = q.value; drawList(); });
   const sortSel = selectOf("lbsort", "Sort", Object.keys(LBSORT).map(k => [k, LBSORT[k][0]]), LB.sort, v => { LB.sort = v; drawList(); });
   const sync = () => { const a = []; if (LB.split) a.push("split=" + LB.split); if (LB.metric) a.push("y=" + encodeURIComponent(LB.metric)); if (LB.n !== 10) a.push("n=" + LB.n); if (LB.sel) a.push("m=" + encodeURIComponent(LB.sel)); if (LB.q.trim()) a.push("q=" + encodeURIComponent(LB.q.trim())); if (LB.tags.size) a.push("tag=" + [...LB.tags].map(encodeURIComponent).join(",")); if (LB.sort !== "studies") a.push("sort=" + LB.sort);
     const to = "#/leaderboards" + (LB.id ? "/" + LB.id : "") + (a.length ? "?" + a.join("&") : ""); if (ROUTE.view === "lb" && location.hash !== to) try{ history.replaceState(null, "", to); }catch(e){} };
   function drawList(){
-    const hit = hitFn(wordsOf(LB.q)), L = all.filter(b => hit(b.title, b.dataset, b.task, b.domain, b.task_type, b.description) && [...LB.tags].every(t => tagsOf(b).includes(t))).sort(LBSORT[LB.sort][1]);
+    const hit = hitFn(wordsOf(LB.q)), L = all.filter(b => hit(b.title, b.dataset, b.dataset_group, b.variant, b.task, b.domain, b.task_type, b.description) && [...LB.tags].every(t => tagsOf(b).includes(t))).sort(LBSORT[LB.sort][1]);
     put(chips, Object.keys(tagCount).sort((a, c) => tagCount[c] - tagCount[a] || a.localeCompare(c)).map(t => { const on = LB.tags.has(t); return h("button",{class:"fchip",type:"button","aria-pressed":String(on),onclick:()=>{ if (on) LB.tags.delete(t); else LB.tags.add(t); drawList(); }}, t, h("span",{class:"n",text:String(tagCount[t])})); }));
-    const prev = LB.id; if (!L.some(b => b.id === LB.id)){ LB.id = L.length ? L[0].id : null; LB.split = null; LB.metric = null; LB.sel = null; }
-    put(listBox, h("p",{class:"lb-n",id:"lbn",text:pl(L.length,"benchmark","benchmarks") + (L.length < all.length ? ` of ${all.length}` : "")}),
-      L.length ? L.map(b => h("button",{class:"lbitem",type:"button",id:"lbi-" + b.id,"aria-pressed":String(b.id === LB.id),onclick:()=>{ if (LB.id !== b.id){ LB.id = b.id; LB.split = null; LB.metric = null; LB.sel = null; } drawList(); const e = document.getElementById("lbi-" + b.id); if (e) e.focus(); }},
-          h("span",{class:"t",text:b.title}), h("span",{class:"m",text:b.task}), h("span",{class:"f"}, h("span",{text:`${pl(b.studies,"study","studies")} · ${pl(b.models,"model","models")}`}), b.best != null ? h("b",{title:"Best " + b.metric_label,text:fmt(b.best,3)}) : null)))
+    const prev = LB.id; if (!L.some(b => b.id === LB.id)){ LB.id = L.length ? "__first" : null; LB.split = null; LB.metric = null; LB.sel = null; }
+    /* benchmarks are listed under their dataset. One dataset can be benchmarked in more than one way (another split, metric or kind of model), and scores compare only within one benchmark. */
+    const groups = new Map(); for (const b of L){ const k = b.dataset_group || b.dataset || b.title; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }
+    const agg = v => ({title:v[0].dataset_group || v[0].title, studies:Math.max(...v.map(b => b.studies)), models:v.reduce((a, b) => a + b.models, 0)});
+    const GL = [...groups.values()].sort((x, y) => LBSORT[LB.sort][1](agg(x), agg(y))); for (const v of GL) v.sort((a, c) => all.indexOf(a) - all.indexOf(c));   /* in the order of benchmarks.json */
+    if (LB.id === "__first") LB.id = GL[0][0].id;
+    const item = (b, grouped) => h("button",{class:"lbitem" + (grouped ? " in" : ""),type:"button",id:"lbi-" + b.id,"aria-pressed":String(b.id === LB.id),onclick:()=>{ if (LB.id !== b.id){ LB.id = b.id; LB.split = null; LB.metric = null; LB.sel = null; } drawList(); const e = document.getElementById("lbi-" + b.id); if (e) e.focus(); }},
+      h("span",{class:"t",text:grouped ? (b.variant || b.title) : b.title}), h("span",{class:"m",text:grouped ? "Ranked by " + (t => /^[A-Z][a-z]/.test(t) ? lowerFirst(t) : t)(b.metric_short || b.metric_label) : b.task}), h("span",{class:"f"}, h("span",{text:`${pl(b.studies,"study","studies")} · ${pl(b.models,"model","models")}`}), b.best != null ? h("b",{title:"Best " + b.metric_label,text:fmt(b.best,3)}) : null));
+    const nAll = new Set(all.map(b => b.dataset_group || b.dataset || b.title)).size;
+    put(listBox, h("p",{class:"lb-n",id:"lbn",text:pl(GL.length,"dataset","datasets") + " · " + pl(L.length,"benchmark","benchmarks") + (L.length < all.length ? ` of ${all.length}` : "")}),
+      L.length ? GL.map(v => h("div",{class:"lbgroup"}, h("h3",{class:"lbg-t",text:v[0].dataset_group || v[0].title}), h("p",{class:"lbg-m",text:v[0].task}), v.map(b => item(b, true))))
         : h("p",{class:"q",text:"No benchmark matches. Clear the search or a tag."}));
     if (prev !== LB.id || !boardBox.firstChild || boardBox.dataset.id !== String(LB.id)) drawBoard(); else sync();
   }
@@ -1642,7 +1651,7 @@ async function openLeaderboards(r){
         h("span",{class:"lb-hint",text:"Click a model for its details, layers, graph and code. All opens the benchmark's studies merged, on a plot."})));
     drawPanel(); sync();
   }
-  put(app, pageHead(null, "Leaderboards", "The best models on each benchmark, as their depositors scored them. Click one to see how it was built and trained."),
+  put(app, pageHead(null, "Leaderboards", "One leaderboard per benchmark, listed under its dataset. A dataset can be benchmarked in more than one way (another split, metric or kind of model), and scores compare only within one benchmark."),
     h("div",{class:"lbp",id:"lbp"}, h("aside",{class:"lbp-side","aria-label":"Benchmarks"}, q, chips, h("div",{class:"lb-sort"}, sortSel), listBox), boardBox, panel));
   drawList();
 }

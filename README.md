@@ -31,6 +31,9 @@ A study joins a benchmark when its dataset name contains the benchmark's `match`
 - `metric` and `split` say what the leaderboard ranks on. The value is read from each run's `performance.<split>.<metric>`.
 - `metric_aliases` lists other names that studies used for the same quantity.
 - `note` is one line shown under the description. Use it when the ranking is on validation data.
+- `dataset_group` is the dataset's name on the Leaderboards page. Benchmarks with the same `dataset_group` are listed together under it.
+- `variant` says in a few words how this benchmark differs from the others on the same dataset, such as `Distilled students`.
+- `title`, `description`, `metric_label` and `metric_short` are the words shown on the leaderboard. Edit them here; the site picks them up at the next build.
 
 ## Build the site on your own machine
 
